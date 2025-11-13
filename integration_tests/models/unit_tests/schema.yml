@@ -1,0 +1,172 @@
+version: 2
+
+models:
+  - name: test_extract_table_name
+    description: "Unit tests for extract_table_name_from_ref macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected
+        description: "Expected output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_extract_table_name__actual_eq_expected
+          arguments:
+            expression: "actual = expected"
+          config:
+            severity: error
+
+  - name: test_generate_dimensions_section
+    description: "Unit tests for generate_dimensions_section macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected_contains
+        description: "String that should be contained in the output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_dimensions_section__actual_eq_expected
+          arguments:
+            expression: "actual LIKE '%' || expected || '%' OR (expected = '' AND actual = '')"
+          config:
+            severity: error
+
+  - name: test_generate_facts_section
+    description: "Unit tests for generate_facts_section macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected_contains
+        description: "String that should be contained in the output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_facts_section__actual_eq_expected
+          arguments:
+            expression: "actual LIKE '%' || expected || '%' OR (expected = '' AND actual = '')"
+          config:
+            severity: error
+
+  - name: test_generate_metric_name
+    description: "Unit tests for generate_metric_name macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected
+        description: "Expected output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_metric_name__actual_eq_expected
+          arguments:
+            expression: "actual = expected"
+          config:
+            severity: error
+
+  - name: test_generate_metrics_section
+    description: "Unit tests for generate_metrics_section macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected_contains
+        description: "String that should be contained in the output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_metrics_section__actual_eq_expected
+          arguments:
+            expression: "actual LIKE '%' || expected || '%' OR (expected = '' AND actual = '')"
+          config:
+            severity: error
+
+  - name: test_generate_relationships_section
+    description: "Unit tests for generate_relationships_section macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected_contains
+        description: "String that should be contained in the output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_relationships_section__actual_eq_expected
+          arguments:
+            expression: "actual LIKE '%' || expected || '%' OR (expected = '' AND actual = '')"
+          config:
+            severity: error
+
+  - name: test_generate_tables_section
+    description: "Unit tests for generate_tables_section macro"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected_contains
+        description: "String that should be contained in the output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_tables_section__actual_eq_expected
+          arguments:
+            expression: "actual LIKE '%' || expected || '%' OR (expected = '' AND actual = '')"
+          config:
+            severity: error
+
+  - name: test_generate_semantic_view_sql
+    description: "Integration tests for generate_semantic_view_sql macro using real semantic models"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected
+        description: "Expected output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_generate_semantic_view_sql__actual_eq_expected
+          arguments:
+            expression: "actual = expected"
+          config:
+            severity: error
+
+  - name: test_get_semantic_model_config
+    description: "Integration tests for get_semantic_model_config macro using real semantic models"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected
+        description: "Expected output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_get_semantic_model_config__actual_eq_expected
+          arguments:
+            expression: "actual = expected"
+          config:
+            severity: error
+
+  - name: test_wrap_long_expression
+    description: "Unit tests for wrap_long_expression macro (limited due to regex_replace bug)"
+    columns:
+      - name: test_case
+        description: "Name of the test case being validated"
+      - name: actual
+        description: "Actual output from the macro"
+      - name: expected
+        description: "Expected output"
+    tests:
+      - dbt_utils.expression_is_true:
+          name: test_wrap_long_expression__actual_eq_expected
+          arguments:
+            expression: "actual = expected"
+          config:
+            severity: error

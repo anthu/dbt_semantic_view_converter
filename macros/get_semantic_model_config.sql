@@ -8,7 +8,7 @@
     {%- for node_id, node in graph.nodes.items() -%}
 
       {%- if node.resource_type == 'semantic_model' and node.name == model_name -%}
-        {{ return(semantic_model_config) }}
+        {{ return(node) }}
       {%- endif -%}
     {%- endfor -%}
   {%- endif -%}
@@ -18,7 +18,7 @@
     {%- if graph.get('semantic_models') -%}
       {%- for semantic_model_id, semantic_model in graph.semantic_models.items() -%}
         {%- if semantic_model.name == model_name -%}
-          {{ return(semantic_model_config) }}
+          {{ return(semantic_model) }}
         {%- endif -%}
       {%- endfor -%}
     {%- endif -%}

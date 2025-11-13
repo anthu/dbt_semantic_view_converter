@@ -1,0 +1,6 @@
+provider_id,provider_location_id,provider_name,provider_npi,location_name,facility_type,specialty,city,state,zip_code,opened_date,bed_count,is_active
+201,1,Seattle Medical Group,"1234567890",Downtown Campus,hospital,primary_care,Seattle,WA,98101,2015-01-01,250,true
+201,2,Seattle Medical Group,"1234567890",North Branch,clinic,primary_care,Seattle,WA,98115,2018-06-15,0,true
+202,1,Portland Orthopedics,"0987654321",Main Office,clinic,orthopedics,Portland,OR,97201,2010-03-20,0,true
+202,2,Portland Orthopedics,"0987654321",Surgical Center,hospital,orthopedics,Portland,OR,97205,2020-11-01,150,true
+203,1,Wellness Primary Care,"5555555555",Family Health Center,clinic,primary_care,Bellevue,WA,98004,2012-08-10,0,true

@@ -6,10 +6,10 @@
   {#- Format case statements nicely -#}
   {%- if 'case ' in expr_lower -%}
     {%- set formatted_expr = expr -%}
-    {%- set formatted_expr = formatted_expr | regex_replace('\\s+when\\s+', '\\n      WHEN ', ignorecase=true) -%}
-    {%- set formatted_expr = formatted_expr | regex_replace('\\s+then\\s+', ' THEN ', ignorecase=true) -%}
-    {%- set formatted_expr = formatted_expr | regex_replace('\\s+else\\s+', '\\n      ELSE ', ignorecase=true) -%}
-    {%- set formatted_expr = formatted_expr | regex_replace('\\s+end\\s*', '\\n      END', ignorecase=true) -%}
+    {%- set formatted_expr = modules.re.sub('\\s+when\\s+', '\\n      WHEN ', formatted_expr, flags=modules.re.IGNORECASE) -%}
+    {%- set formatted_expr = modules.re.sub('\\s+then\\s+', ' THEN ', formatted_expr, flags=modules.re.IGNORECASE) -%}
+    {%- set formatted_expr = modules.re.sub('\\s+else\\s+', '\\n      ELSE ', formatted_expr, flags=modules.re.IGNORECASE) -%}
+    {%- set formatted_expr = modules.re.sub('\\s+end\\s*', '\\n      END', formatted_expr, flags=modules.re.IGNORECASE) -%}
     {{ return('    ' ~ formatted_expr) }}
   {%- else -%}
     {#- Simple line wrapping for other long expressions -#}

@@ -1,0 +1,628 @@
+semantic_models:
+  - name: claims
+    description: "Healthcare claims semantic model with comprehensive metrics"
+    defaults:
+      agg_time_dimension: claim_date
+    model: ref('fct_claims')
+
+    # Entities define the relationships
+    entities:
+      - name: claim_id
+        type: primary
+        expr: claim_id
+      - name: patient
+        type: foreign
+        expr: patient_id
+      - name: provider_location
+        type: foreign
+        expr: provider_id || '_' || provider_location_id # Composite foreign key
+
+    # Dimensions for filtering and grouping
+    dimensions:
+      # Time dimensions
+      - name: claim_date
+        type: time
+        expr: claim_date
+        type_params:
+          time_granularity: day
+
+      - name: service_date
+        type: time
+        expr: service_date
+        type_params:
+          time_granularity: day
+
+      # Categorical dimensions
+      - name: claim_number
+        type: categorical
+        expr: claim_number
+
+      - name: claim_status
+        type: categorical
+        expr: claim_status
+
+      - name: diagnosis_code
+        type: categorical
+        expr: diagnosis_code
+
+      - name: procedure_code
+        type: categorical
+        expr: procedure_code
+
+      - name: provider_id
+        type: categorical
+        expr: provider_id
+
+      - name: provider_location_id
+        type: categorical
+        expr: provider_location_id
+
+      # Derived/calculated dimensions (expressions)
+      - name: claim_status_category
+        type: categorical
+        description: "Grouped claim status (paid, pending, denied)"
+        expr: |
+          CASE
+            WHEN claim_status IN ('paid', 'approved') THEN 'completed'
+            WHEN claim_status = 'submitted' THEN 'pending'
+            WHEN claim_status = 'denied' THEN 'denied'
+            ELSE 'other'
+          END
+
+      - name: high_value_claim
+        type: categorical
+        description: "Flag for high value claims (>$5000)"
+        expr: |
+          CASE
+            WHEN claim_amount >= 5000 THEN 'high_value'
+            ELSE 'standard'
+          END
+
+      - name: diagnosis_category
+        type: categorical
+        description: "Disease category based on ICD-10 code"
+        expr: |
+          CASE
+            WHEN diagnosis_code LIKE 'E%' THEN 'endocrine_metabolic'
+            WHEN diagnosis_code LIKE 'I%' THEN 'circulatory'
+            WHEN diagnosis_code LIKE 'J%' THEN 'respiratory'
+            WHEN diagnosis_code LIKE 'M%' THEN 'musculoskeletal'
+            WHEN diagnosis_code LIKE 'Z%' THEN 'preventive_screening'
+            ELSE 'other'
+          END
+
+    # Measures are aggregatable metrics
+    measures:
+      # Count measures
+      - name: claim_count
+        description: "Total number of claims"
+        agg: count
+        expr: claim_id
+
+      # Sum measures for amounts
+      - name: total_claim_amount
+        description: "Total billed amount across all claims"
+        agg: sum
+        expr: claim_amount
+
+      - name: total_paid_amount
+        description: "Total amount paid across all claims"
+        agg: sum
+        expr: paid_amount
+
+      - name: total_adjustment_amount
+        description: "Total contractual adjustments"
+        agg: sum
+        expr: adjustment_amount
+
+      # Average measures
+      - name: avg_claim_amount
+        description: "Average claim amount"
+        agg: average
+        expr: claim_amount
+
+      - name: avg_paid_amount
+        description: "Average paid amount per claim"
+        agg: average
+        expr: paid_amount
+
+      # Min/Max measures
+      - name: max_claim_amount
+        description: "Maximum single claim amount"
+        agg: max
+        expr: claim_amount
+
+      - name: min_claim_amount
+        description: "Minimum claim amount"
+        agg: min
+        expr: claim_amount
+
+      # Distinct count
+      - name: unique_patients
+        description: "Count of unique patients with claims"
+        agg: count_distinct
+        expr: patient_id
+
+      - name: unique_diagnosis_codes
+        description: "Count of unique diagnosis codes"
+        agg: count_distinct
+        expr: diagnosis_code
+
+      # Calculated/conditional measures (expressions)
+      - name: paid_claim_count
+        description: "Count of claims that have been paid"
+        agg: sum
+        expr: "CASE WHEN claim_status = 'paid' THEN 1 ELSE 0 END"
+
+      - name: high_value_claim_revenue
+        description: "Total revenue from high value claims (>$5000)"
+        agg: sum
+        expr: "CASE WHEN claim_amount >= 5000 THEN claim_amount ELSE 0 END"
+
+      - name: net_revenue
+        description: "Net revenue after adjustments (claim_amount - adjustment_amount)"
+        agg: sum
+        expr: "claim_amount - adjustment_amount"
+
+      - name: write_off_amount
+        description: "Amount written off (not paid or adjusted)"
+        agg: sum
+        expr: "claim_amount - paid_amount - adjustment_amount"
+
+  - name: dim_patient
+    description: "Patient dimension semantic model with demographic and enrollment metrics"
+    defaults:
+      agg_time_dimension: measure_time
+    model: ref('dim_patient')
+
+    # Entities define the relationships
+    entities:
+      - name: patient_id
+        type: primary
+        expr: patient_id
+
+    # Dimensions for filtering and grouping
+    dimensions:
+      # Categorical dimensions
+      - name: patient_mrn
+        type: categorical
+        expr: patient_mrn
+        description: "Medical record number"
+
+      - name: first_name
+        type: categorical
+        expr: first_name
+
+      - name: last_name
+        type: categorical
+        expr: last_name
+
+      - name: gender
+        type: categorical
+        expr: gender
+        description: "Patient gender (M/F)"
+
+      - name: insurance_type
+        type: categorical
+        expr: insurance_type
+        description: "Type of insurance coverage"
+
+      - name: city
+        type: categorical
+        expr: city
+        description: "Patient city of residence"
+
+      - name: state
+        type: categorical
+        expr: state
+        description: "Patient state of residence"
+
+      - name: is_active
+        type: categorical
+        expr: is_active
+        description: "Whether patient is currently active"
+
+      # Time dimensions
+      - name: date_of_birth
+        type: time
+        expr: date_of_birth
+        type_params:
+          time_granularity: day
+
+      - name: enrollment_date
+        type: time
+        expr: enrollment_date
+        type_params:
+          time_granularity: day
+
+      # Derived dimensions
+      - name: age_group
+        type: categorical
+        description: "Patient age group"
+        expr: |
+          CASE
+            WHEN EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM date_of_birth) < 18 THEN 'pediatric'
+            WHEN EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM date_of_birth) < 65 THEN 'adult'
+            ELSE 'senior'
+          END
+
+      - name: insurance_category
+        type: categorical
+        description: "Grouped insurance categories"
+        expr: |
+          CASE
+            WHEN insurance_type IN ('commercial', 'private') THEN 'private_insurance'
+            WHEN insurance_type = 'medicare' THEN 'government_medicare'
+            WHEN insurance_type = 'medicaid' THEN 'government_medicaid'
+            ELSE 'other'
+          END
+
+      - name: measure_time
+        type: time
+        expr: current_date
+
+    # Measures
+    measures:
+      - name: patient_count
+        description: "Total number of patients"
+        agg: count
+        expr: patient_id
+
+      - name: active_patient_count
+        description: "Count of active patients"
+        agg: sum
+        expr: "CASE WHEN is_active = true THEN 1 ELSE 0 END"
+
+      - name: inactive_patient_count
+        description: "Count of inactive patients"
+        agg: sum
+        expr: "CASE WHEN is_active = false THEN 1 ELSE 0 END"
+
+  - name: dim_provider_location
+    description: "Provider location dimension semantic model with facility and provider metrics"
+    defaults:
+      agg_time_dimension: measure_time
+    model: ref('dim_provider_location')
+
+    # Entities define the relationships
+    entities:
+      - name: provider_location
+        type: primary
+        expr: provider_id || '_' || provider_location_id # Composite primary key
+
+    # Dimensions for filtering and grouping
+    dimensions:
+      # Categorical dimensions
+      - name: provider_id
+        type: categorical
+        expr: provider_id
+        description: "Provider organization identifier"
+
+      - name: provider_location_id
+        type: categorical
+        expr: provider_location_id
+        description: "Location identifier within provider"
+
+      - name: provider_name
+        type: categorical
+        expr: provider_name
+        description: "Name of the provider organization"
+
+      - name: provider_npi
+        type: categorical
+        expr: provider_npi
+        description: "National Provider Identifier"
+
+      - name: location_name
+        type: categorical
+        expr: location_name
+        description: "Name of the specific location"
+
+      - name: facility_type
+        type: categorical
+        expr: facility_type
+        description: "Type of facility (hospital, clinic, etc.)"
+
+      - name: specialty
+        type: categorical
+        expr: specialty
+        description: "Medical specialty of the provider location"
+
+      - name: city
+        type: categorical
+        expr: city
+        description: "City where facility is located"
+
+      - name: state
+        type: categorical
+        expr: state
+        description: "State where facility is located"
+
+      - name: zip_code
+        type: categorical
+        expr: zip_code
+        description: "Facility ZIP code"
+
+      - name: is_active
+        type: categorical
+        expr: is_active
+        description: "Whether location is currently active"
+
+      # Time dimensions
+      - name: opened_date
+        type: time
+        expr: opened_date
+        type_params:
+          time_granularity: day
+
+      # Derived dimensions
+      - name: has_beds
+        type: categorical
+        description: "Whether facility has inpatient beds"
+        expr: |
+          CASE
+            WHEN bed_count > 0 THEN 'has_beds'
+            ELSE 'no_beds'
+          END
+
+      - name: facility_size
+        type: categorical
+        description: "Size category based on bed count"
+        expr: |
+          CASE
+            WHEN bed_count = 0 THEN 'outpatient_only'
+            WHEN bed_count < 100 THEN 'small'
+            WHEN bed_count < 250 THEN 'medium'
+            ELSE 'large'
+          END
+
+      - name: measure_time
+        type: time
+        expr: current_date
+
+    # Measures
+    measures:
+      - name: location_count
+        description: "Total number of provider locations"
+        agg: count
+        expr: provider_location_id
+
+      - name: unique_providers
+        description: "Count of unique provider organizations"
+        agg: count_distinct
+        expr: provider_id
+
+      - name: active_location_count
+        description: "Count of active locations"
+        agg: sum
+        expr: "CASE WHEN is_active = true THEN 1 ELSE 0 END"
+
+      - name: total_bed_capacity
+        description: "Total inpatient bed capacity across locations"
+        agg: sum
+        expr: bed_count
+
+      - name: avg_bed_capacity
+        description: "Average bed capacity per location"
+        agg: average
+        expr: bed_count
+
+      - name: hospital_count
+        description: "Count of hospital facilities"
+        agg: sum
+        expr: "CASE WHEN facility_type = 'hospital' THEN 1 ELSE 0 END"
+
+      - name: clinic_count
+        description: "Count of clinic facilities"
+        agg: sum
+        expr: "CASE WHEN facility_type = 'clinic' THEN 1 ELSE 0 END"
+
+metrics:
+  # Simple metrics (direct aggregations)
+  - name: total_claims_billed
+    description: "Total amount billed across all claims"
+    type: simple
+    label: Total Claims Billed
+    type_params:
+      measure: total_claim_amount
+
+  - name: total_claims_paid
+    description: "Total amount paid on claims"
+    type: simple
+    label: Total Claims Paid
+    type_params:
+      measure: total_paid_amount
+
+  - name: total_adjustments
+    description: "Total contractual adjustments"
+    type: simple
+    label: Total Adjustments
+    type_params:
+      measure: total_adjustment_amount
+
+  - name: claim_volume
+    description: "Total number of claims submitted"
+    type: simple
+    label: Claim Volume
+    type_params:
+      measure: claim_count
+
+  - name: average_claim_size
+    description: "Average amount billed per claim"
+    type: simple
+    label: Average Claim Size
+    type_params:
+      measure: avg_claim_amount
+
+  - name: patient_count
+    description: "Number of unique patients with claims"
+    type: simple
+    label: Patient Count
+    type_params:
+      measure: unique_patients
+
+  - name: total_net_revenue
+    description: "Total net revenue after adjustments (billed - adjustments)"
+    type: simple
+    label: Total Net Revenue
+    type_params:
+      measure: net_revenue
+
+  # Ratio metrics (derived from simple metrics)
+  - name: collection_rate
+    description: "Percentage of billed amount that was collected (paid/billed)"
+    type: ratio
+    label: Collection Rate
+    type_params:
+      numerator: total_claims_paid
+      denominator: total_claims_billed
+
+  - name: adjustment_rate
+    description: "Percentage of billed amount that was adjusted (adjustment/billed)"
+    type: ratio
+    label: Adjustment Rate
+    type_params:
+      numerator: total_adjustments
+      denominator: total_claims_billed
+
+  - name: net_collection_rate
+    description: "Net collection after adjustments ((paid)/(billed - adjustments))"
+    type: ratio
+    label: Net Collection Rate
+    type_params:
+      numerator: total_claims_paid
+      denominator: total_net_revenue
+
+  - name: claims_per_patient
+    description: "Average number of claims per unique patient"
+    type: ratio
+    label: Claims Per Patient
+    type_params:
+      numerator: claim_volume
+      denominator: patient_count
+
+  # Patient dimension metrics
+  - name: total_patients
+    description: "Total number of patients in the system"
+    type: simple
+    label: Total Patients
+    type_params:
+      measure:
+        name: patient_count
+        join_to_timespine: false
+
+  - name: active_patients
+    description: "Number of currently active patients"
+    type: simple
+    label: Active Patients
+    type_params:
+      measure:
+        name: active_patient_count
+        join_to_timespine: false
+
+  - name: inactive_patients
+    description: "Number of inactive patients"
+    type: simple
+    label: Inactive Patients
+    type_params:
+      measure:
+        name: inactive_patient_count
+        join_to_timespine: false
+
+  - name: patient_activity_rate
+    description: "Percentage of patients who are currently active"
+    type: ratio
+    label: Patient Activity Rate
+    type_params:
+      numerator:
+        name: active_patients
+        filter: "{{ Dimension('dim_patient__is_active') }} = true"
+      denominator: total_patients
+
+  # Provider location dimension metrics
+  - name: total_locations
+    description: "Total number of provider locations"
+    type: simple
+    label: Total Locations
+    type_params:
+      measure:
+        name: location_count
+        join_to_timespine: false
+
+  - name: total_providers
+    description: "Total number of unique provider organizations"
+    type: simple
+    label: Total Providers
+    type_params:
+      measure:
+        name: unique_providers
+        join_to_timespine: false
+
+  - name: active_locations
+    description: "Number of currently active provider locations"
+    type: simple
+    label: Active Locations
+    type_params:
+      measure:
+        name: active_location_count
+        join_to_timespine: false
+
+  - name: total_beds
+    description: "Total inpatient bed capacity across all locations"
+    type: simple
+    label: Total Bed Capacity
+    type_params:
+      measure:
+        name: total_bed_capacity
+        join_to_timespine: false
+
+  - name: average_beds_per_location
+    description: "Average bed capacity per location"
+    type: simple
+    label: Average Beds Per Location
+    type_params:
+      measure:
+        name: avg_bed_capacity
+        join_to_timespine: false
+
+  - name: total_hospitals
+    description: "Total number of hospital facilities"
+    type: simple
+    label: Total Hospitals
+    type_params:
+      measure:
+        name: hospital_count
+        join_to_timespine: false
+
+  - name: total_clinics
+    description: "Total number of clinic facilities"
+    type: simple
+    label: Total Clinics
+    type_params:
+      measure:
+        name: clinic_count
+        join_to_timespine: false
+
+  - name: locations_per_provider
+    description: "Average number of locations per provider organization"
+    type: ratio
+    label: Locations Per Provider
+    type_params:
+      numerator: total_locations
+      denominator: total_providers
+
+  - name: hospital_ratio
+    description: "Percentage of facilities that are hospitals"
+    type: ratio
+    label: Hospital Ratio
+    type_params:
+      numerator: total_hospitals
+      denominator: total_locations
+
+  - name: clinic_ratio
+    description: "Percentage of facilities that are clinics"
+    type: ratio
+    label: Clinic Ratio
+    type_params:
+      numerator: total_clinics
+      denominator: total_locations

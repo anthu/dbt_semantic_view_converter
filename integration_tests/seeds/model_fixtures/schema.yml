@@ -1,0 +1,163 @@
+version: 2
+
+seeds:
+  - name: seed_claims
+    description: "Healthcare claims fixture data"
+    columns:
+      - name: claim_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: patient_id
+        description: "Foreign key to patient"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('seed_patients')
+                field: patient_id
+      - name: provider_id
+        description: "Foreign key to provider_location (part 1)"
+        tests:
+          - not_null
+      - name: provider_location_id
+        description: "Foreign key to provider_location (part 2)"
+        tests:
+          - not_null
+      - name: claim_number
+        description: "External claim reference number"
+        tests:
+          - unique
+          - not_null
+      - name: claim_date
+        description: "Date claim submitted"
+        tests:
+          - not_null
+      - name: service_date
+        description: "Date service provided"
+        tests:
+          - not_null
+      - name: claim_status
+        description: "Current status of claim"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["submitted", "approved", "denied", "paid"]
+      - name: claim_amount
+        description: "Total billed amount"
+        tests:
+          - not_null
+      - name: paid_amount
+        description: "Amount actually paid"
+        tests:
+          - not_null
+      - name: adjustment_amount
+        description: "Contractual adjustments"
+        tests:
+          - not_null
+
+  - name: seed_patients
+    description: "Patient demographic fixture data"
+    columns:
+      - name: patient_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: patient_mrn
+        description: "Medical record number"
+        tests:
+          - unique
+          - not_null
+      - name: first_name
+        description: "Patient first name"
+        tests:
+          - not_null
+      - name: last_name
+        description: "Patient last name"
+        tests:
+          - not_null
+      - name: date_of_birth
+        description: "Patient date of birth"
+        tests:
+          - not_null
+      - name: gender
+        description: "Patient gender"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["M", "F", "Other"]
+      - name: insurance_type
+        description: "Primary insurance type"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["medicare", "medicaid", "commercial", "self_pay"]
+      - name: enrollment_date
+        description: "First registration date"
+        tests:
+          - not_null
+      - name: is_active
+        description: "Active patient flag"
+        tests:
+          - not_null
+
+  - name: seed_provider_locations
+    description: "Provider location fixture data with composite key"
+    config:
+      column_types:
+        provider_npi: varchar(10)
+    columns:
+      - name: provider_id
+        description: "Primary key part 1"
+        tests:
+          - not_null
+      - name: provider_location_id
+        description: "Primary key part 2"
+        tests:
+          - not_null
+      - name: provider_name
+        description: "Provider/practice name"
+        tests:
+          - not_null
+      - name: provider_npi
+        description: "National Provider Identifier"
+        tests:
+          - not_null
+      - name: location_name
+        description: "Specific location name"
+        tests:
+          - not_null
+      - name: facility_type
+        description: "Type of facility"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["hospital", "clinic", "urgent_care", "telehealth"]
+      - name: specialty
+        description: "Medical specialty"
+        tests:
+          - not_null
+      - name: opened_date
+        description: "Location opening date"
+        tests:
+          - not_null
+      - name: bed_count
+        description: "Hospital beds (if applicable)"
+        tests:
+          - not_null
+      - name: is_active
+        description: "Currently operational"
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - provider_id
+              - provider_location_id

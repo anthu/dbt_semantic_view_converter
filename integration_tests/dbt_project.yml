@@ -1,0 +1,27 @@
+name: "dbt_semantic_view_converter_integration_tests"
+version: "1.0.0"
+config-version: 2
+
+profile: "integration_tests"
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+# Configure time spine for semantic layer
+vars:
+  "dbt_semantic_layer:time_spine": time_spine
+
+seeds:
+  dbt_semantic_view_converter_integration_tests:
+    +quote_columns: false
+    model_fixtures:
+      +tags: ["model_fixtures"]
+
+models:
+  dbt_semantic_view_converter_integration_tests:
+    +materialized: table
+    model_fixtures:
+      +tags: ["model_fixtures"]
+    unit_tests:
+      +tags: ["unit_tests"]

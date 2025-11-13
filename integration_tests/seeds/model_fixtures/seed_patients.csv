@@ -1,0 +1,5 @@
+patient_id,patient_mrn,first_name,last_name,date_of_birth,gender,insurance_type,enrollment_date,city,state,is_active
+501,MRN-000501,John,Smith,1985-03-15,M,commercial,2020-01-01,Seattle,WA,true
+502,MRN-000502,Sarah,Johnson,1972-11-22,F,medicare,2019-05-15,Portland,OR,true
+503,MRN-000503,Michael,Williams,1990-07-08,M,medicaid,2021-03-10,Seattle,WA,true
+504,MRN-000504,Emily,Brown,2000-12-01,F,commercial,2023-01-15,Bellevue,WA,true

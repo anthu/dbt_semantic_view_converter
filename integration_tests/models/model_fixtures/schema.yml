@@ -1,0 +1,14 @@
+models:
+  - name: dim_patient
+    description: "Patient dimension fixture"
+  - name: dim_provider_location
+    description: "Provider location dimension fixture"
+  - name: dim_time_spine
+    description: "Time spine model for semantic layer - continuous series of dates"
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+  - name: fct_claims
+    description: "Healthcare claims fact table fixture"
